@@ -53,6 +53,11 @@ ServerWindow::ServerWindow(QWidget *parent)
     buildUi();
     onStatusChanged(false, QStringLiteral("服务未启动"));
 
+    // 消息数变化很频繁，用定时刷新代替每条消息都重建表格
+    QTimer *refreshTimer = new QTimer(this);
+    refreshTimer->setInterval(1000);
+    connect(refreshTimer, &QTimer::timeout, this, &ServerWindow::refreshTable);
+    refreshTimer->start();
 }
 
 void ServerWindow::buildUi()
@@ -156,7 +161,7 @@ void ServerWindow::buildUi()
 
     m_logView = new QPlainTextEdit(logCard);
     m_logView->setReadOnly(true);
-    m_logView->setLineWrapMode(QPlainTextEdit::NoWrap);
+    m_logView->setLineWrapMode(QPlainTextEdit::WidgetWidth);
     m_logView->setMaximumBlockCount(20000);
     logLayout->addWidget(m_logView);
     splitter->addWidget(logCard);
@@ -247,15 +252,21 @@ void ServerWindow::refreshTable()
 {
     const QList<QStringList> rows = m_server->clientTable();
 
+    m_table->setUpdatesEnabled(false);
     m_table->setRowCount(rows.size());
     for (int i = 0; i < rows.size(); ++i) {
         for (int c = 0; c < rows.at(i).size() && c < 4; ++c) {
-            QTableWidgetItem *item = new QTableWidgetItem(rows.at(i).at(c));
+            QTableWidgetItem *item = m_table->item(i, c);
+            if (!item) {
+                item = new QTableWidgetItem;
+                m_table->setItem(i, c, item);
+            }
+            item->setText(rows.at(i).at(c));
             if (c != 0)
                 item->setTextAlignment(Qt::AlignCenter);
-            m_table->setItem(i, c, item);
         }
     }
+    m_table->setUpdatesEnabled(true);
 }
 
 void ServerWindow::appendLog(const QString &line)
