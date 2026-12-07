@@ -192,6 +192,7 @@ void ClientWindow::buildUi()
     splitter->setStretchFactor(1, 1);
     root->addWidget(splitter, 1);
 
+    clearPrivateTarget();   // 初始状态没有私聊对象，先把这个按钮藏起来
 }
 
 void ClientWindow::presetServer(const QString &host, quint16 port, const QString &nick)
@@ -268,6 +269,7 @@ void ClientWindow::onSelfNameChanged(const QString &name)
 {
     setWindowTitle(QStringLiteral("多用户聊天室 - %1").arg(name));
     m_statusLabel->setText(QStringLiteral("已连接 · %1").arg(name));
+    m_statusLabel->setStyleSheet(QStringLiteral("background:#e8f8ee;color:#0a7d33;border-radius:9px;padding:2px 12px;font-size:12px;"));
 }
 
 void ClientWindow::onUserListUpdated(const QStringList &users)
@@ -421,13 +423,22 @@ void ClientWindow::setConnectedState(bool connected)
 
 void ClientWindow::appendBlock(const QString &html, Qt::Alignment align)
 {
-    Q_UNUSED(align)
+    m_chatView->append(html);     // append 会自动起一个新段落
 
-    m_chatView->append(html);
-
-    QTextCursor cursor = m_chatView->textCursor();
+    // append 之后单独把最后一段的对齐方式改掉：
+    // 直接在 HTML 里写 text-align 会被上一段的段落格式带跑，实测不可靠
+    QTextCursor cursor(m_chatView->document());
     cursor.movePosition(QTextCursor::End);
+    QTextBlockFormat blockFormat;
+    blockFormat.setAlignment(align);
+    blockFormat.setTopMargin(8);
+    blockFormat.setBottomMargin(8);
+    blockFormat.setLeftMargin(2);
+    blockFormat.setRightMargin(2);
+    cursor.mergeBlockFormat(blockFormat);
+
     m_chatView->setTextCursor(cursor);
+    m_chatView->ensureCursorVisible();
 }
 
 QString ClientWindow::colorFor(const QString &name) const
