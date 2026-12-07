@@ -200,12 +200,28 @@ void ChatClient::onDisconnected()
 
 void ChatClient::onSocketError(QAbstractSocket::SocketError error)
 {
-    Q_UNUSED(error)
     if (m_connected)
         return;   // 已连接后的错误交给 disconnected / 心跳处理
 
     m_connectTimer->stop();
-    emit connectFailed(QStringLiteral("连接失败：%1").arg(m_socket->errorString()));
+
+    QString reason;
+    switch (error) {
+    case QAbstractSocket::ConnectionRefusedError:
+        reason = QStringLiteral("服务器拒绝连接，请确认服务端已启动、端口填写正确");
+        break;
+    case QAbstractSocket::HostNotFoundError:
+        reason = QStringLiteral("找不到服务器地址，请检查 IP 或主机名");
+        break;
+    case QAbstractSocket::NetworkError:
+        reason = QStringLiteral("网络不可达，请检查本机网络连接");
+        break;
+    default:
+        reason = m_socket->errorString();
+        break;
+    }
+
+    emit connectFailed(QStringLiteral("连接失败：%1").arg(reason));
 }
 
 void ChatClient::stopTimers()
