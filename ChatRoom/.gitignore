@@ -1,0 +1,22 @@
+# build
+build/
+build-*/
+*.o
+*.obj
+*.exe
+*.a
+Makefile
+Makefile.*
+.qmake.stash
+moc_*
+qrc_*
+ui_*
+
+# user
+*.user
+*.user.*
+*.pro.user
+*.autosave
+
+# runtime
+logs/
